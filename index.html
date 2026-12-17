@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十二地支 生克冲合刑破害 · 交互矩阵</title>
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#101731; --line:#1d2646;
+    --gold:#d9bd7f; --gold-dim:#8a7a4e; --text:#c8d0e8; --muted:#5f6a8c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:radial-gradient(1200px 700px at 50% -10%, #131b3a 0%, var(--bg) 60%);
+    color:var(--text); font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+    min-height:100vh; padding:28px 16px 40px;
+  }
+  .wrap{max-width:1150px; margin:0 auto;}
+  h1{color:var(--gold); font-size:25px; text-align:center; letter-spacing:3px;}
+  .formula{color:var(--muted); text-align:center; font-family:Consolas,monospace;
+    font-size:14px; margin-top:6px; letter-spacing:1px;}
+  .tagline{color:var(--gold-dim); text-align:center; font-size:13px; margin-top:8px; letter-spacing:2px;}
+
+  .panel{display:flex; flex-wrap:wrap; gap:18px; justify-content:center;
+    align-items:stretch; margin:22px auto 18px;}
+  .pickers{background:var(--bg2); border:1px solid var(--line); border-radius:12px;
+    padding:16px 20px; min-width:290px;}
+  .pickers .row{display:flex; align-items:center; justify-content:space-between;
+    padding:9px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+  .pickers .row label{color:var(--muted);}
+  .pickers select{
+    background:#182142; color:var(--gold); border:1px solid #2a3560; border-radius:8px;
+    font-size:16px; padding:4px 10px; font-family:inherit; cursor:pointer;
+  }
+  .result{background:var(--bg2); border:1px solid var(--line); border-radius:12px;
+    padding:16px 22px; min-width:360px; flex:1; max-width:560px;}
+  .result .word{font-size:25px; letter-spacing:3px; margin:2px 0 8px; font-weight:700;}
+  .result .detail{font-size:13px; line-height:2.0; color:var(--text);}
+  .result .detail .tag{display:inline-block; border:1px solid #2a3560; border-radius:6px;
+    padding:1px 9px; margin:2px 5px 2px 0; font-size:12.5px;}
+  .result .hint{color:var(--muted); font-size:12px;}
+
+  .board{display:flex; flex-wrap:wrap; gap:26px; justify-content:center; align-items:flex-start;}
+  #grid{display:grid; grid-template-columns:repeat(13, var(--cell));
+    grid-auto-rows:var(--cell); gap:3px; --cell:54px;}
+  .lab{display:flex; align-items:center; justify-content:center;
+    color:var(--gold-dim); font-size:15px; user-select:none;}
+  .lab .idx{font-size:9px; color:var(--muted); margin-left:2px;}
+  .cell{border-radius:6px; background:#141b33; cursor:pointer; position:relative;
+    transition:transform .12s, box-shadow .12s, opacity .2s;}
+  .cell:hover{transform:scale(1.12); z-index:5;}
+  .cell.cross{box-shadow:inset 0 0 0 1.5px rgba(217,189,127,.55);}
+  .cell.sel{box-shadow:0 0 0 2px var(--gold), 0 0 14px rgba(217,189,127,.6); z-index:4;}
+  .cell.dim{opacity:.10;}
+  .cell .t{position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; font-size:12.5px; font-weight:700; pointer-events:none;}
+  .cell .more{position:absolute; right:3px; top:2px; font-size:9px; opacity:.9; pointer-events:none;}
+
+  .side{min-width:250px;}
+  .legend{background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
+  .legend h3{color:var(--gold); font-size:14px; margin-bottom:10px; letter-spacing:2px; font-weight:600;}
+  .lg{display:flex; align-items:center; gap:9px; padding:4px 6px; border-radius:8px;
+    cursor:pointer; font-size:13px; user-select:none;}
+  .lg:hover{background:#182142;}
+  .lg.off{opacity:.35;}
+  .lg i{width:15px; height:15px; border-radius:4px; flex:none;}
+  .lg small{color:var(--muted); margin-left:auto; font-size:10.5px;}
+  .note{margin-top:12px; font-size:11.5px; color:var(--muted); line-height:1.8;}
+
+  #tip{position:fixed; pointer-events:none; background:#1b2547ee; border:1px solid #33406e;
+    color:var(--text); font-size:12.5px; padding:8px 12px; border-radius:8px;
+    line-height:1.7; display:none; z-index:99; max-width:300px;}
+  #tip b{color:var(--gold);}
+
+  footer{max-width:920px; margin:26px auto 0; font-size:12px; color:var(--muted);
+    line-height:2; border-top:1px solid var(--line); padding-top:14px;}
+  footer b{color:var(--gold-dim);}
+  @media (max-width:960px){ #grid{--cell:40px;} .cell .t{font-size:10px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>十二地支 生·克·冲·合·刑·破·害 交互矩阵</h1>
+  <div class="formula">M<sub>ij</sub> = R(z<sub>i</sub>, z<sub>j</sub>) &nbsp;·&nbsp; 144 个交叉点 · 行=主体，列=客体</div>
+  <div class="tagline">合/冲/害/破对称；<b>刑、生、克有向</b> —— 转置单元格即"被刑 / 被生 / 被克"</div>
+
+  <div class="panel">
+    <div class="pickers">
+      <div class="row"><label>地支 A（行 · 主体）</label><select id="selA"></select></div>
+      <div class="row"><label>地支 B（列 · 客体）</label><select id="selB"></select></div>
+      <div class="row" style="border-bottom:none;"><label>主关系</label><span id="wordInline" style="font-size:17px;font-weight:700;"></span></div>
+    </div>
+    <div class="result">
+      <div class="hint" id="pairLine">点矩阵交叉点或用上方选择器</div>
+      <div class="word" id="wordBig">—</div>
+      <div class="detail" id="detailBox"></div>
+    </div>
+  </div>
+
+  <div class="board">
+    <div id="grid"></div>
+    <div class="side">
+      <div class="legend">
+        <h3>类别（点击过滤）</h3>
+        <div id="legendBox"></div>
+        <div class="note">角标 <b>+</b> 表示该格还有叠加关系，悬停/点击看全部明细。颜色主类别优先序：合 &gt; 冲 &gt; 刑 &gt; 害 &gt; 破 &gt; 五行。</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <b>教义数据（传统固定规则，与静态图《地支关系热力图.png》完全同源）：</b>
+    六冲 子午/丑未/寅申/卯酉/辰戌/巳亥；六合 子丑/寅亥/卯戌/辰酉/巳申/午未；
+    六害 子未/丑午/寅巳/卯辰/申亥/酉戌；三破 子酉/丑辰/寅亥/卯午/巳申/未戌（四柱/六壬主流口径，盲派"子破卯"异说不采）；
+    六刑 寅→巳→申→寅、丑→戌→未→丑、子卯互刑、辰午酉亥自刑（《三命通会》）；五行生克按地支本气（复用项目 ycdp/ontology/constants.py 口径）。<br>
+    寅亥、巳申"破中有合"，巳申另兼三刑，均如实并列展示。各源对"恃势之刑/无恩之刑"组名归属相反，本页不标组名只标关系。
+  </footer>
+</div>
+<div id="tip"></div>
+
+<script>
+const ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const WX  = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+const SHENG = {木:'火',火:'土',土:'金',金:'水',水:'木'};
+const KE    = {木:'土',土:'水',水:'火',火:'金',金:'木'};
+
+const pset = a => { const s=new Set(); a.forEach(([i,j])=>s.add(Math.min(i,j)+'-'+Math.max(i,j))); return s; };
+const CHONG = pset([[0,6],[1,7],[2,8],[3,9],[4,10],[5,11]]);
+const HE    = pset([[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]]);
+const HAI   = pset([[0,7],[1,6],[2,5],[3,4],[8,11],[9,10]]);
+const PO    = pset([[0,9],[1,4],[2,11],[3,6],[5,8],[7,10]]);
+const XING  = new Set(['2-5','5-8','8-2','1-10','10-7','7-1','0-3','3-0']); // a-b: a刑b
+const ZIXING = new Set([4,6,9,11]); // 辰午酉亥自刑
+
+// 类别：色为暗底适配版，色相与 PNG 静态图一致
+const CATS = {
+  '六合': {c:'#43a047', tc:'#fff', note:'对称'},
+  '六冲': {c:'#e53935', tc:'#fff', note:'对称'},
+  '六刑': {c:'#26c6da', tc:'#06333a', note:'有向：刑/被刑'},
+  '六害': {c:'#fb8c00', tc:'#fff', note:'对称（穿）'},
+  '三破': {c:'#8e24aa', tc:'#fff', note:'对称（主流六破组）'},
+  '生':   {c:'#a5d6a7', tc:'#1b3a1e', note:'我生（行生列）'},
+  '克':   {c:'#ef9a9a', tc:'#4a1414', note:'我克（行克列）'},
+  '被生': {c:'#81d4fa', tc:'#0d3350', note:'生我（列生行）'},
+  '被克': {c:'#ce93d8', tc:'#3d1247', note:'克我（列克行）'},
+  '比':   {c:'#fdd835', tc:'#4a3d00', note:'同五行'},
+  '自':   {c:'#616161', tc:'#eee', note:'本气同支'},
+  '自刑': {c:'#90a4ae', tc:'#1c2b31', note:'辰午酉亥'},
+};
+const ORDER = ['六合','六冲','六刑','六害','三破','生','克','被生','被克','比','自刑','自'];
+
+function wxRel(i,j){
+  const a=ZHI[i], b=ZHI[j], wa=WX[a], wb=WX[b];
+  if(SHENG[wa]===wb) return {cat:'生',   label:'生',   src:`${a}${wa}生${b}${wb}`};
+  if(KE[wa]===wb)    return {cat:'克',   label:'克',   src:`${a}${wa}克${b}${wb}`};
+  if(SHENG[wb]===wa) return {cat:'被生', label:'被生', src:`${b}${wb}生${a}${wa}`};
+  if(KE[wb]===wa)    return {cat:'被克', label:'被克', src:`${b}${wb}克${a}${wa}`};
+  return {cat:'比',   label:'比',        src:`同五行（${wa}）`};
+}
+
+function relations(i,j){
+  const a=ZHI[i], b=ZHI[j], out=[];
+  if(i===j){
+    if(ZIXING.has(i)) out.push({cat:'自刑', label:'自刑', src:'六刑·自刑'});
+    else out.push({cat:'自', label:'自', src:'本气同支'});
+    return out;
+  }
+  const k=Math.min(i,j)+'-'+Math.max(i,j);
+  if(HE.has(k))    out.push({cat:'六合', label:'合', src:'六合'});
+  if(CHONG.has(k)) out.push({cat:'六冲', label:'冲', src:'六冲'});
+  if(XING.has(i+'-'+j)) out.push({cat:'六刑', label:'刑', src:`${a}刑${b}`});
+  else if(XING.has(j+'-'+i)) out.push({cat:'六刑', label:'被刑', src:`${b}刑${a}`});
+  if(HAI.has(k))   out.push({cat:'六害', label:'害', src:'六害（穿）'});
+  if(PO.has(k))    out.push({cat:'三破', label:'破', src:'三破'});
+  out.push(wxRel(i,j));
+  return out;
+}
+
+function mainCat(rels){
+  for(const cat of ORDER){ const r=rels.find(x=>x.cat===cat); if(r) return r; }
+  return rels[0];
+}
+
+/* ---------- 矩阵 ---------- */
+const grid=document.getElementById('grid'), cells=[];
+grid.appendChild(document.createElement('div'));
+ZHI.forEach((z,i)=>{const d=document.createElement('div');d.className='lab';d.innerHTML=`${z}<span class="idx">${i}</span>`;grid.appendChild(d);});
+for(let i=0;i<12;i++){
+  const rl=document.createElement('div');rl.className='lab';rl.innerHTML=`${ZHI[i]}<span class="idx">${i}</span>`;grid.appendChild(rl);
+  cells[i]=[];
+  for(let j=0;j<12;j++){
+    const rels=relations(i,j), m=mainCat(rels), C=CATS[m.cat];
+    const c=document.createElement('div');c.className='cell';
+    c.style.background=C.c; c.dataset.cat=m.cat;
+    const t=document.createElement('span');t.className='t';t.style.color=C.tc;t.textContent=m.label;
+    c.appendChild(t);
+    if(rels.length>1){
+      const mo=document.createElement('span');mo.className='more';mo.style.color=C.tc;mo.textContent='+';
+      c.appendChild(mo);
+    }
+    c.addEventListener('mouseenter',e=>showTip(e,i,j,rels));
+    c.addEventListener('mousemove',moveTip);
+    c.addEventListener('mouseleave',hideTip);
+    c.addEventListener('click',()=>{selA.value=i;selB.value=j;update();});
+    grid.appendChild(c);
+    cells[i][j]=c;
+  }
+}
+
+/* ---------- 选择与联动 ---------- */
+const selA=document.getElementById('selA'), selB=document.getElementById('selB');
+ZHI.forEach((z,i)=>{
+  selA.add(new Option(`${z}（${i}）· ${WX[z]}`,i));
+  selB.add(new Option(`${z}（${i}）· ${WX[z]}`,i));
+});
+selA.onchange=selB.onchange=update;
+
+function update(){
+  const i=+selA.value, j=+selB.value;
+  const rels=relations(i,j), m=mainCat(rels), C=CATS[m.cat];
+  for(let r=0;r<12;r++)for(let c=0;c<12;c++){
+    cells[r][c].classList.toggle('cross', r===i||c===j);
+    cells[r][c].classList.toggle('sel', r===i&&c===j);
+  }
+  document.getElementById('pairLine').textContent=`地支A ${ZHI[i]}(${i})  ×  地支B ${ZHI[j]}(${j})`;
+  const word = i===j ? (ZIXING.has(i)?'同支 · 自刑':'同支 · 本气')
+                     : `${m.cat}（${m.label}）` + (rels.length>1?` ＋ ${rels.length-1} 项叠加`:'');
+  const wb=document.getElementById('wordBig');
+  wb.textContent=word; wb.style.color=C.c;
+  const wi=document.getElementById('wordInline');
+  wi.textContent=word; wi.style.color=C.c;
+  document.getElementById('detailBox').innerHTML = rels.map(r=>
+    `<span class="tag" style="border-color:${CATS[r.cat].c};color:${CATS[r.cat].c}">${r.label} · ${r.src}</span>`
+  ).join('');
+  applyFilter();
+}
+
+/* ---------- 悬浮提示 ---------- */
+const tip=document.getElementById('tip');
+function showTip(e,i,j,rels){
+  tip.innerHTML = `<b>${ZHI[i]}(${i}) × ${ZHI[j]}(${j})</b><br>` +
+    rels.map(r=>`${r.label} · ${r.src}`).join('<br>');
+  tip.style.display='block'; moveTip(e);
+}
+function moveTip(e){
+  const pad=14; let x=e.clientX+pad, y=e.clientY+pad;
+  if(x+tip.offsetWidth>innerWidth) x=e.clientX-tip.offsetWidth-pad;
+  if(y+tip.offsetHeight>innerHeight) y=e.clientY-tip.offsetHeight-pad;
+  tip.style.left=x+'px'; tip.style.top=y+'px';
+}
+function hideTip(){ tip.style.display='none'; }
+
+/* ---------- 图例过滤 ---------- */
+const active=new Set(Object.keys(CATS));
+const legendBox=document.getElementById('legendBox');
+for(const key of ORDER){
+  const C=CATS[key];
+  const d=document.createElement('div');d.className='lg';d.dataset.key=key;
+  d.innerHTML=`<i style="background:${C.c}"></i>${key}<small>${C.note}</small>`;
+  d.onclick=()=>{d.classList.toggle('off');
+    active.has(key)?active.delete(key):active.add(key);applyFilter();};
+  legendBox.appendChild(d);
+}
+function applyFilter(){
+  const anyOff = active.size < Object.keys(CATS).length;
+  for(let r=0;r<12;r++)for(let c=0;c<12;c++)
+    cells[r][c].classList.toggle('dim', anyOff && !active.has(cells[r][c].dataset.cat));
+}
+
+update();
+selA.value=2; selB.value=5; update();   // 默认展示 寅×巳：刑·害·生 三关系叠加
+</script>
+</body>
+</html>
